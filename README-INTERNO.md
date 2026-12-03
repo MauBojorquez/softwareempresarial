@@ -42,7 +42,7 @@ El acceso real se valida en el backend (`src/lib/access.ts`), no solo en el men�
   - **Cerrado Perdido** exige motivo. Un lead puede generar varias ventas.
   - **Venta manual** (sin lead): solo Dirección.
 - **Reporte diario:** uno por persona por día, editable hasta medianoche (zona America/Mexico_City), luego se congela. Cada quien ve el suyo; Dirección ve todos. Recordatorio push a las 20:00 MX a quien no lo mandó.
-- **Rocas:** todos las ven; solo Dirección crea/edita/borra; cada dueño actualiza el % de la suya (o se calcula solo si la roca usa checklist). El **color se calcula** de la fecha límite y el avance; nunca se captura.
+- **Rocas:** todos las ven; cada quien crea, edita y borra las suyas; Dirección todas y puede asignarlas a otros. El % se captura o se calcula solo si la roca usa checklist. El **color se calcula** de la fecha límite y el avance; nunca se captura.
 - **Flujo de efectivo — transferencias:** mover saldo entre cuentas no cuenta como entrada ni salida; solo mueve el saldo. Borrar una transferencia borra ambos lados.
 
 ---
@@ -62,6 +62,15 @@ Todas usan `Authorization: Bearer <API_KEY>` (la key se crea en **Configuración
 | GET/POST | `/api/v1/rocas` | Leer por mes y responsable; crear (color siempre calculado). |
 | POST | `/api/v1/automations/consolidado` | Correo consolidado del equipo para Dirección (Make, L–V 8:00). `?dryRun=1` para probar. |
 | POST | `/api/v1/automations/pendientes?userId=` | Correo de pendientes de una persona (Make, L–V 9:50, una llamada por persona). |
+| POST | `/api/v1/metrics` | Totales de métricas (no movimientos). |
+| GET | `/api/v1/finance/accounts` | Cuentas de Flujo de efectivo con saldo actual. |
+| GET/POST | `/api/v1/finance/movements` | Leer movimientos de una cuenta por mes (con saldo corrido) / registrar uno. 409 si el mes está cerrado. |
+| POST | `/api/v1/finance/transfers` | Transferencia entre cuentas, igual que el botón Transferir. |
+| GET | `/api/v1/finance/categories` | Tipos de movimiento válidos y columnas de clasificación. |
+| GET | `/api/v1/finance/months?month=` | Mes abierto o cerrado (abrir/cerrar solo desde la app). |
+| GET | `/api/v1/cobranza` | Facturas del mes, pendientes anteriores y cuánto debe cada cliente. |
+
+Detalle de Finanzas y Cobranza con ejemplos: [`docs/API-FINANZAS.md`](docs/API-FINANZAS.md).
 
 - Dueño por defecto de leads: `duenoEmail` → env `META_LEAD_OWNER_EMAIL` → el miembro con puesto **Comercial** → dueño de la org.
 - **Marketing** consume gasto/impresiones/CPL de Meta Ads (OAuth). Se conecta o reconecta desde el botón de la propia página de Marketing.

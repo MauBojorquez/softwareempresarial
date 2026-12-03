@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { requireAccess } from "@/lib/access";
-import { syncCashflowMetrics } from "@/lib/cashflow-sync";
-import { mesMX, parseFechaMX } from "@/lib/day";
+import { parseFechaMX } from "@/lib/day";
+import { createTransfer } from "@/server/services/cashflow/ledger";
 
 export const dynamic = "force-dynamic";
 
@@ -54,47 +54,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Fecha inválida" }, { status: 400 });
   }
 
+  const created = await createTransfer(orgId, { from, to, amount, date, concept });
   // Reject transfers landing in a closed month.
-  const settings = await db.cashFlowSettings.findUnique({ where: { organizationId: orgId } });
-  if (settings?.closedThroughMes && mesMX(date) <= settings.closedThroughMes) {
+  if (!created) {
     return NextResponse.json({ error: "Ese mes está cerrado" }, { status: 403 });
   }
 
-  const transferGroupId = `tr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-
-  const [fromCount, toCount] = await Promise.all([
-    db.cashFlowTransaction.count({ where: { accountId: fromAccountId } }),
-    db.cashFlowTransaction.count({ where: { accountId: toAccountId } }),
-  ]);
-
-  await db.$transaction([
-    db.cashFlowTransaction.create({
-      data: {
-        accountId: fromAccountId,
-        date,
-        movementType: `Transferencia → ${to.name}`,
-        withdrawal: amount,
-        concept,
-        isTransfer: true,
-        transferGroupId,
-        order: fromCount,
-      },
-    }),
-    db.cashFlowTransaction.create({
-      data: {
-        accountId: toAccountId,
-        date,
-        movementType: `Transferencia ← ${from.name}`,
-        deposit: amount,
-        concept,
-        isTransfer: true,
-        transferGroupId,
-        order: toCount,
-      },
-    }),
-  ]);
-
-  syncCashflowMetrics(orgId).catch(console.error);
-
-  return NextResponse.json({ ok: true, transferGroupId }, { status: 201 });
+  return NextResponse.json({ ok: true, transferGroupId: created.transferGroupId }, { status: 201 });
 }
